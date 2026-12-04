@@ -1,5 +1,5 @@
 /* global React, ReactDOM */
-const { useState, useEffect, useMemo } = React;
+const { useState, useEffect, useMemo, useRef } = React;
 const CFG = window.SITE_CONFIG || {};
 
 // ---------- tiny syntax highlighter for C ----------
@@ -68,27 +68,62 @@ function PhotoCredit({ credit, url, nested }) {
 }
 
 // ---------- nav ----------
-function Nav({ goTo }) {
-  const [scrolled, setScrolled] = useState(false);
+// The bar's bottom edge is a live trace: current runs in from the left and stops
+// under the section you're in, or under the link you're pointing at.
+function Nav({ goTo, onDetail }) {
+  const bar = useRef(null);
+  const [section, setSection] = useState("top");
+  const [pointed, setPointed] = useState(null);
+  const [liveWidth, setLiveWidth] = useState(0);
+  const target = pointed || section;
+
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 6);
+    if (onDetail) { setSection("projects"); return; }
+    const onScroll = () => {
+      const reached = (id) => document.getElementById(id)?.getBoundingClientRect().top < window.innerHeight * 0.45;
+      const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      setSection(atBottom || reached("about") ? "about" : reached("projects") ? "projects" : "top");
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [onDetail]);
+
+  // Observing every item keeps the trace lined up through resizes, font loading and "Copied!"
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      const r = bar.current.querySelector(`[data-nav="${target}"]`).getBoundingClientRect();
+      setLiveWidth(r.left + r.width / 2);
+    });
+    ro.observe(bar.current);
+    bar.current.querySelectorAll("[data-nav]").forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [target]);
+
+  const point = (e) => setPointed(e.target.closest("[data-nav]")?.dataset.nav || null);
+  const sectionLink = (id, label) => (
+    <span data-nav={id}>
+      <a href={`#${id}`} aria-current={section === id ? "true" : undefined}
+        onClick={(e) => { e.preventDefault(); goTo(id); }}>{label}</a>
+    </span>
+  );
+
   return (
-    <header className={`nav ${scrolled ? "scrolled" : ""}`}>
+    <header className="nav" ref={bar}
+      onPointerOver={point} onPointerLeave={() => setPointed(null)}
+      onFocus={(e) => { if (e.target.matches(":focus-visible")) point(e); }} onBlur={() => setPointed(null)}>
       <div className="container nav-inner">
-        <button className="nav-mark" onClick={() => goTo("top")} aria-label="Home">
-          Jake Hamilton
-        </button>
+        <span data-nav="top">
+          <button className="nav-mark" onClick={() => goTo("top")}>Jake Hamilton</button>
+        </span>
         <nav className="nav-links">
-          <a href="#projects" onClick={(e) => { e.preventDefault(); goTo("projects"); }}>Projects</a>
-          <a href="#about" onClick={(e) => { e.preventDefault(); goTo("about"); }}>About</a>
-          <CopyEmailButton>Email</CopyEmailButton>
-          <a href={CFG.linkedin || "#"} target="_blank" rel="noopener">LinkedIn</a>
+          {sectionLink("projects", "Projects")}
+          {sectionLink("about", "About")}
+          <span data-nav="email"><CopyEmailButton>Email</CopyEmailButton></span>
+          <span data-nav="linkedin"><a href={CFG.linkedin || "#"} target="_blank" rel="noopener">LinkedIn</a></span>
         </nav>
       </div>
+      <div className="nav-live" style={{ width: liveWidth }} aria-hidden="true"></div>
     </header>
   );
 }
@@ -429,7 +464,7 @@ function App() {
 
   return (
     <>
-      <Nav goTo={goTo} />
+      <Nav goTo={goTo} onDetail={onDetail} />
       {onDetail ? (
         <Detail slug={route.slug} onHome={goTo} onOpen={open} />
       ) : (
