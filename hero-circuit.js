@@ -1,9 +1,9 @@
 /* Hero circuit traces — the hero laid out like a PCB.
-   Traces are routed live around the real positions of the headline, status
-   pill, CTAs, portrait, and featured card, so the type and photo read as
-   components on the board. Orange "current" pulses travel the traces;
-   hovering the portrait sends a signal back down the bus.
-   Honors prefers-reduced-motion (static traces, no pulses/parallax). */
+   Three traces plug into the High Voltage sticker: one feeds the portrait, one
+   dead-ends beside the buttons, and one leaves through the left margin, where
+   circuit-fx.js picks it up and runs it down to ground at the footer.
+   Orange "current" pulses travel the traces; hovering the portrait sends a
+   signal back. Honors prefers-reduced-motion (static traces, no pulses). */
 
 (function () {
   "use strict";
@@ -12,7 +12,6 @@
   const NS = "http://www.w3.org/2000/svg";
   const COLOR = {
     trace: "#D8DDE2",
-    warm: "#EFCBB6",
     pad: "#C2C9CF",
     accent: "#E84E1B",
     bg: "#FAFBFC",
@@ -77,63 +76,6 @@
     return g;
   }
 
-  // IPC-2221B Table 6-1, column B2 (external, uncoated, sea level–3050 m)
-  function ipcMinMM(voltStr) {
-    const v = parseInt(voltStr, 10);
-    if (!v) return null;
-    if (v <= 30) return "0.1";
-    if (v <= 150) return "0.6";
-    if (v <= 300) return "1.25";
-    if (v <= 500) return "2.5";
-    return (v * 0.005).toFixed(2);
-  }
-
-  // drawing-style clearance dimension across the text↔portrait gap
-  function dimension(svg, x0, x1, y, voltage) {
-    if (x1 - x0 < 26) return;
-    const g = make("g", { class: "ckt-pad" });
-    const ln = (a, b, c, d) => g.appendChild(make("line", { x1: a, y1: b, x2: c, y2: d, stroke: COLOR.pad, "stroke-width": 1.2, "stroke-linecap": "round" }));
-    ln(x0, y - 7, x0, y + 7);
-    ln(x1, y - 7, x1, y + 7);
-    ln(x0, y, x1, y);
-    const ar = (d) => g.appendChild(make("path", { d, fill: "none", stroke: COLOR.pad, "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-    ar(`M${x0 + 5},${y - 3} L${x0},${y} L${x0 + 5},${y + 3}`);
-    ar(`M${x1 - 5},${y - 3} L${x1},${y} L${x1 - 5},${y + 3}`);
-    const t = make("text", {
-      transform: `translate(${(x0 + x1) / 2 - 5}, ${y}) rotate(-90)`,
-      "text-anchor": "middle",
-      "font-family": "'JetBrains Mono', monospace",
-      "font-size": "9.5",
-      "letter-spacing": "0.8",
-      fill: "#8A929A",
-      "paint-order": "stroke",
-      stroke: COLOR.bg,
-      "stroke-width": 3.5,
-    });
-    t.appendChild(document.createTextNode(`${((x1 - x0) / 3.7795).toFixed(1)} MM · `));
-    const tv = make("tspan", { fill: "#AD3D10" });
-    tv.textContent = voltage;
-    t.appendChild(tv);
-    g.appendChild(t);
-    const ipc = ipcMinMM(voltage);
-    if (ipc) {
-      const sub = make("text", {
-        transform: `translate(${(x0 + x1) / 2 + 6}, ${y}) rotate(-90)`,
-        "text-anchor": "middle",
-        "font-family": "'JetBrains Mono', monospace",
-        "font-size": "8",
-        "letter-spacing": "0.6",
-        fill: "#A8B0B8",
-        "paint-order": "stroke",
-        stroke: COLOR.bg,
-        "stroke-width": 3,
-      });
-      sub.textContent = `IPC-2221B MIN ${ipc} MM`;
-      g.appendChild(sub);
-    }
-    svg.appendChild(g);
-  }
-
   // ---------- pulses (orange current travelling a path) ----------
 
   function makePulse(svg, path, opts) {
@@ -189,8 +131,8 @@
 
     const q = (sel) => hero.querySelector(sel);
     const els = {
-      text: q(".hero-top-text"), portrait: q(".hero-portrait"),
-      status: q(".status"), ctas: q(".hero-ctas"), feature: q(".hero-feature"),
+      top: q(".hero-top"), text: q(".hero-top-text"), portrait: q(".hero-portrait"),
+      label: q(".hv-label"), ctas: q(".hero-ctas"),
     };
     for (const k in els) if (!els[k]) return;
 
@@ -200,15 +142,15 @@
     svg.setAttribute("height", H);
 
     const text = rel(els.text, hero), portrait = rel(els.portrait, hero);
-    const status = rel(els.status, hero), ctas = rel(els.ctas, hero), feature = rel(els.feature, hero);
+    const label = rel(els.label, hero), ctas = rel(els.ctas, hero);
 
     const gap = portrait.left - text.right;
     if (gap < 30) return; // stacked or cramped — sit this one out
 
     const s = Math.min(8, gap / 4 - 2);     // bus line spacing
     const c = text.right + gap / 2;          // bus vertical x (mid-gap)
-    const b = status.cy;                      // bus horizontal y (status pill level)
-    const startX = status.right + 26;
+    const b = label.cy;                       // bus horizontal y (sticker level)
+    const startX = label.right + 16;
 
     const traces = [];
 
@@ -220,13 +162,10 @@
     pad(svg, portrait.left - 8, portPadY, true);
     traces.push(t1);
 
-    // bus line 2 (mid) — dives down the column gap and lands on the featured card
-    const featPadX = feature.left + feature.width * 0.22;
-    const featBendY = Math.max(feature.top - 34, ctas.bottom + 16);
-    const t2 = trace(svg, [
-      [startX, b], [c, b], [c, featBendY], [featPadX, featBendY], [featPadX, feature.top - 9],
-    ]);
-    pad(svg, featPadX, feature.top - 9, true);
+    // bus line 2 (mid) — down the column gap, then out to the margin rail.
+    // Ends exactly where buildSpine() in circuit-fx.js starts.
+    const exitY = rel(els.top, hero).bottom + 36;
+    const t2 = trace(svg, [[startX, b], [c, b], [c, exitY], [text.left, exitY]]);
     traces.push(t2);
 
     // bus line 3 (bottom) — short stub, ends in a via beside the CTAs
@@ -236,34 +175,12 @@
     via(svg, c - s, ctas.cy);
     traces.push(t3);
 
-    // connector footprint where the bus leaves the status pill
+    // connector footprint where the bus leaves the sticker
     svg.appendChild(make("rect", {
       x: startX - 7, y: b - s - 8, width: 11, height: 2 * s + 16,
       rx: 3, fill: COLOR.bg, stroke: COLOR.pad, "stroke-width": 1.4,
     }));
     [b - s, b, b + s].forEach((y) => via(svg, startX - 1.5, y));
-
-    // decor: trace in from the right edge onto the top of the portrait
-    const dY = Math.max(14, portrait.top - 18);
-    if (portrait.top > 30) {
-      const prx = portrait.right - 30;
-      traces.push(trace(svg, [[W, dY], [prx, dY], [prx, portrait.top - 8]]));
-      pad(svg, prx, portrait.top - 8, false);
-    }
-
-    // decor: warm trace bleeding in from the left edge under the CTAs
-    const lbY = ctas.bottom + 30;
-    if (lbY < feature.top - 24) {
-      traces.push(trace(svg, [[0, lbY], [text.left + 96, lbY]], COLOR.warm, 2));
-      via(svg, text.left + 96, lbY);
-    }
-
-    // clearance spec on the isolation gap between the copy and the portrait —
-    // rated for the 96 V flagship build
-    const dimY = ctas.bottom + 14;
-    if (dimY < feature.top - 26 && dimY < portrait.bottom - 20) {
-      dimension(svg, text.right + 4, portrait.left - 4, dimY, "96 V");
-    }
 
     if (!REDUCED) {
       // draw the board in once, then let the current flow
@@ -299,20 +216,12 @@
     const st = {
       root, hero, svg,
       pulses: [], drawn: false, raf: 0, t: 0,
-      mouse: { x: 0, y: 0 }, px: 0, py: 0,
       listeners: [], portrait: null,
     };
 
     build(st);
 
     if (!REDUCED) {
-      const onMouse = (e) => {
-        st.mouse.x = e.clientX / window.innerWidth - 0.5;
-        st.mouse.y = e.clientY / window.innerHeight - 0.5;
-      };
-      window.addEventListener("mousemove", onMouse, { passive: true });
-      st.listeners.push([window, "mousemove", onMouse]);
-
       // hovering the portrait sends a signal back down the bus
       if (st.portrait) {
         const onEnter = () => st.pulses[1] && st.pulses[1].fire(true);
@@ -325,9 +234,6 @@
         const dt = Math.min(now - (st.t || now), 50);
         st.t = now;
         st.pulses.forEach((p) => p.step(dt));
-        st.px += (st.mouse.x * -7 - st.px) * 0.04;
-        st.py += (st.mouse.y * -5 - st.py) * 0.04;
-        svg.style.transform = `translate(${st.px.toFixed(2)}px, ${st.py.toFixed(2)}px)`;
       };
       st.raf = requestAnimationFrame(loop);
     }

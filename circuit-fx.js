@@ -1,6 +1,6 @@
 /* Site-wide circuit effects.
    1) Spine — a power rail traced down the page margin. On the home page it
-      leaves the hero's featured card, taps the Projects and Bio headings with
+      continues the trace leaving the hero (hero-circuit.js), taps the Projects and About headings with
       pads, stitches vias down the rail, and terminates in a ground symbol at
       the footer. On project pages it runs a harness rail with a connector
       stub at every h2. Current pulses flow the rail continuously; section
@@ -128,15 +128,14 @@
 
   function dimText(g, attrs, mm, voltage) {
     const t = make("text", Object.assign({
-      "font-family": "'JetBrains Mono', monospace",
-      "font-size": "9.5",
-      "letter-spacing": "0.8",
-      fill: "#8A929A",
+      "font-family": "Barlow, sans-serif",
+      "font-size": "13",
+      fill: "#5A6670",
       "paint-order": "stroke",
       stroke: COLOR.bg,
       "stroke-width": 3.5,
     }, attrs));
-    t.appendChild(document.createTextNode(`${mm} MM · `));
+    t.appendChild(document.createTextNode(`${mm} mm, `));
     const tv = make("tspan", { fill: "#AD3D10" });
     tv.textContent = voltage;
     t.appendChild(tv);
@@ -164,17 +163,16 @@
     const ipc = ipcMinMM(voltage);
     if (ipc) {
       const sub = make("text", {
-        transform: `translate(${(x0 + x1) / 2 + 6}, ${y}) rotate(-90)`,
+        transform: `translate(${(x0 + x1) / 2 + 14}, ${y}) rotate(-90)`,
         "text-anchor": "middle",
-        "font-family": "'JetBrains Mono', monospace",
-        "font-size": "8",
-        "letter-spacing": "0.6",
-        fill: "#A8B0B8",
+        "font-family": "Barlow, sans-serif",
+        "font-size": "12",
+        fill: "#5A6670",
         "paint-order": "stroke",
         stroke: COLOR.bg,
         "stroke-width": 3,
       });
-      sub.textContent = `IPC-2221B MIN ${ipc} MM`;
+      sub.textContent = `IPC-2221B min ${ipc} mm`;
       g.appendChild(sub);
     }
     svg.appendChild(g);
@@ -200,17 +198,16 @@
     const ipc = ipcMinMM(voltage);
     if (ipc) {
       const sub = make("text", {
-        x: x + 9, y: midY + 10,
+        x: x + 9, y: midY + 13,
         "text-anchor": "start",
-        "font-family": "'JetBrains Mono', monospace",
-        "font-size": "8",
-        "letter-spacing": "0.6",
-        fill: "#A8B0B8",
+        "font-family": "Barlow, sans-serif",
+        "font-size": "12",
+        fill: "#5A6670",
         "paint-order": "stroke",
         stroke: COLOR.bg,
         "stroke-width": 3,
       });
-      sub.textContent = `IPC-2221B MIN ${ipc} MM`;
+      sub.textContent = `IPC-2221B min ${ipc} mm`;
       g.appendChild(sub);
     }
     svg.appendChild(g);
@@ -292,20 +289,19 @@
     let railPts = null;
 
     if (sig.startsWith("home")) {
-      const feature = document.querySelector(".hero-feature");
+      const heroTop = document.querySelector(".hero-top");
       const skim = document.querySelector(".skim");
       const projHead = document.querySelector("#projects .section-title");
       const aboutHead = document.querySelector("#about .section-title");
       const footer = document.querySelector(".footer-inner");
-      if (!feature || !projHead || !footer) return;
+      if (!heroTop || !projHead || !footer) return;
 
-      const fr = docRect(feature);
-      const startY = fr.top + fr.height * 0.42;
+      const startY = docRect(heroTop).bottom + 36; // where the hero's bus exits
       const gndY = docRect(footer).cy;
 
-      railPts = [[fr.left - 7, startY], [railX, startY], [railX, gndY]];
+      railPts = [[contentLeft, startY], [railX, startY], [railX, gndY]];
 
-      pad(svg, fr.left - 7, startY, true);
+      pad(svg, contentLeft, startY, true);
 
       const usedY = [startY];
 
@@ -349,11 +345,7 @@
         const rects = cardEls.map((c) => docRect(c));
         const volt = (i) => {
           const h3 = cardEls[i].querySelector("h3");
-          const byTitle = h3 && PROJECT_VOLTS[h3.textContent.trim()];
-          if (byTitle) return byTitle;
-          const tags = Array.from(cardEls[i].querySelectorAll(".tag"), (t) => t.textContent).join(" ");
-          const m = tags.match(/(\d+)\s*V\b/i);
-          return m ? m[1] + " V" : null;
+          return (h3 && PROJECT_VOLTS[h3.textContent.trim()]) || null;
         };
         // only dimension gaps whose neighbouring project has a known rating
         const hRows = [];
@@ -524,7 +516,7 @@
     size();
     window.addEventListener("resize", size, { passive: true });
 
-    const SEL = "a, button, .hero-portrait";
+    const SEL = "a, button, .hero-portrait, .hv-label";
     let hoverEl = null, nextCrackle = 0;
 
     document.addEventListener("pointerover", (e) => {

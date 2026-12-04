@@ -80,8 +80,7 @@ function Nav({ goTo }) {
     <header className={`nav ${scrolled ? "scrolled" : ""}`}>
       <div className="container nav-inner">
         <button className="nav-mark" onClick={() => goTo("top")} aria-label="Home">
-          <span className="dot"></span>
-          <span>Jake Hamilton</span>
+          Jake Hamilton
         </button>
         <nav className="nav-links">
           <a href="#projects" onClick={(e) => { e.preventDefault(); goTo("projects"); }}>Projects</a>
@@ -95,60 +94,40 @@ function Nav({ goTo }) {
 }
 
 // ---------- hero ----------
-function Hero({ tweaks, onOpen }) {
-  const beta = window.PROJECTS.find((p) => p.slug === "beta-technologies-internship");
+// hero-circuit.js routes its traces around .hv-label, .hero-ctas and .hero-portrait.
+function Hero({ tweaks }) {
   return (
     <section className="hero-v2">
       <div id="hero-circuit" className="hero-circuit" aria-hidden="true"></div>
-      <div className="hv-label" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3.4 22 20.6H2L12 3.4Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-          <path d="M12.8 9.2l-3.6 5.2h2.5l-1.1 4.4 4-5.9h-2.5l1.7-3.7z" fill="currentColor" />
-        </svg>
-        <span>Warning: High Voltage</span>
-      </div>
       <div className="container hero-top">
         <div className="hero-top-text">
-          <div className="status">
-            <span className="pulse"></span>
-            <span>{tweaks.statusLine}</span>
+          <div className="hv-label" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3.4 22 20.6H2L12 3.4Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M12.8 9.2l-3.6 5.2h2.5l-1.1 4.4 4-5.9h-2.5l1.7-3.7z" fill="currentColor" />
+            </svg>
+            <span>Warning: High Voltage</span>
           </div>
           <h1 className="hero-headline">
-            Building&nbsp;<span className="amp">EVs</span>, batteries, and the firmware that runs them.
+            Building EVs, batteries, and the firmware that runs them.
           </h1>
           <div className="hero-byline">
-            <span>Electrical Engineering · Olin College, '28</span>
-            <span className="sep">·</span>
-            <span>Battery R&D Intern, BETA Technologies</span>
+            <div>Electrical Engineering, Olin College '28</div>
+            <div>{tweaks.statusLine}</div>
           </div>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#projects" onClick={(e) => { e.preventDefault(); document.getElementById("projects")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-              View projects <span className="arrow">→</span>
+              View projects
             </a>
             <CopyEmailButton className="btn btn-ghost">Email</CopyEmailButton>
           </div>
         </div>
         <div className="hero-portrait">
-          <img src="assets/img/portrait.jpg" alt="Portrait of Jake Hamilton" loading="lazy" />
-          <div className="frame-line"></div>
+          <img src="assets/img/portrait.jpg" alt="Portrait of Jake Hamilton" />
           <a className="photo-credit" href="https://leisejones.com/about/" target="_blank" rel="noopener noreferrer">
             Photo: Leise Jones Photography
           </a>
         </div>
-      </div>
-      <div className="container hero-stage">
-        <button className="hero-feature" onClick={() => onOpen("beta-technologies-internship")}>
-          <div className="hero-feature-img">
-            <img src="assets/img/beta/hero.jpg" alt="Battery R&D work at BETA Technologies" />
-            <PhotoCredit credit={beta?.heroCredit} url={beta?.heroCreditUrl} nested />
-          </div>
-          <div className="hero-feature-meta">
-            <div className="hero-feature-eyebrow">Now · 2026</div>
-            <div className="hero-feature-title">BETA Technologies — Battery R&D.</div>
-            <div className="hero-feature-sub">Battery Design Intern on the Battery R&D team.</div>
-            <div className="hero-feature-cta">Read more <span className="arrow">→</span></div>
-          </div>
-        </button>
       </div>
     </section>
   );
@@ -182,66 +161,40 @@ function Skim() {
 function ProjectGrid({ onOpen }) {
   const [filter, setFilter] = useState("All");
   const cats = ["All", "FSAE", "Personal", "Professional"];
-  const counts = useMemo(() => {
-    const c = { All: window.PROJECTS.length };
-    cats.slice(1).forEach((k) => (c[k] = window.PROJECTS.filter((p) => p.category === k).length));
-    return c;
-  }, []);
   const filtered = useMemo(
     () => filter === "All" ? window.PROJECTS : window.PROJECTS.filter((p) => p.category === filter),
     [filter]
   );
-  // Cards mounted by a filter change need their own reveal pass; the App-level one only runs on route change.
-  useReveal([filter]);
 
   return (
     <section className="section" id="projects">
       <div className="container">
         <div className="section-head">
-          <div>
-            <div className="section-eyebrow">Selected work</div>
-            <h2 className="section-title">Projects</h2>
-          </div>
+          <h2 className="section-title">Projects</h2>
           <div className="filters">
             {cats.map((c) => (
               <button
                 key={c}
-                className={`filter-pill ${filter === c ? "active" : ""}`}
+                className={`filter ${filter === c ? "active" : ""}`}
+                aria-pressed={filter === c}
                 onClick={() => setFilter(c)}
               >
-                <span>{c}</span>
-                <span className="count">{counts[c]}</span>
+                {c}
               </button>
             ))}
           </div>
         </div>
 
         <div className="grid">
-          {filtered.map((p, i) => (
-            <button className="card reveal" key={p.slug} onClick={() => onOpen(p.slug)}>
+          {filtered.map((p) => (
+            <button className="card" key={p.slug} onClick={() => onOpen(p.slug)}>
               <div className="card-thumb">
-                <span className="card-index">{String(i + 1).padStart(2, "0")}</span>
                 <img src={p.thumbnail} alt={p.title} loading="lazy" />
-                <div className="card-cat">{p.category}</div>
-                {p.status && <div className="card-status">{p.status}</div>}
                 {p.thumbnail === p.hero && <PhotoCredit credit={p.heroCredit} url={p.heroCreditUrl} nested />}
               </div>
-              <div className="card-body">
-                <div className="card-meta">
-                  <span>{p.year}</span>
-                  <span className="dot"></span>
-                  <span>{p.role}</span>
-                </div>
-                <h3>{p.title}</h3>
-                <div className="sub">{p.subtitle}</div>
-                <div className="tags">
-                  {p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}
-                </div>
-                <div className="card-cta">
-                  <span>View case study</span>
-                  <span className="read">Read <span className="arrow">→</span></span>
-                </div>
-              </div>
+              <h3>{p.title}</h3>
+              <div className="sub">{p.subtitle}</div>
+              <div className="card-year">{p.year}</div>
             </button>
           ))}
         </div>
@@ -254,13 +207,12 @@ function ProjectGrid({ onOpen }) {
 function About() {
   return (
     <section className="section about-section" id="about">
-      <div className="container about-layout">
-        <div className="section-eyebrow">About</div>
-        <h2 className="section-title">Bio</h2>
+      <div className="container">
+        <h2 className="section-title">About</h2>
         <div className="about-body-wrap">
           {(CFG.about || []).map((para, i) => <p key={i} className="about-body">{para}</p>)}
           <div className="about-ctas">
-            <CopyEmailButton className="btn btn-primary">Get in touch <span className="arrow">→</span></CopyEmailButton>
+            <CopyEmailButton className="btn btn-primary">Email</CopyEmailButton>
             <a className="btn btn-ghost" href={CFG.linkedin || "#"} target="_blank" rel="noopener">LinkedIn</a>
           </div>
         </div>
@@ -380,21 +332,16 @@ function Detail({ slug, onHome, onOpen }) {
     <main className="detail-shell">
       <div className="container">
         <button className="crumb" onClick={() => onHome("projects")}>
-          <span className="arrow">→</span> Back to projects
+          ← Back to projects
         </button>
 
         <header className="detail-header">
           <div className="detail-meta">
-            <span className="cat">{p.category}</span>
-            <span className="dot"></span>
-            <span>{p.year}</span>
-            <span className="dot"></span>
-            <span>{p.role}</span>
-            {p.status && <><span className="dot"></span><span style={{ color: "var(--accent-2)" }}>{p.status}</span></>}
+            {[p.category, p.year, p.role, p.status].filter(Boolean).join(" · ")}
           </div>
           <h1>{p.title}</h1>
           <p className="detail-sub">{p.subtitle}</p>
-          <div className="detail-tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+          <div className="detail-tags">{p.tags.join(", ")}</div>
         </header>
 
         <div className="detail-hero">
@@ -441,17 +388,6 @@ function Footer() {
   );
 }
 
-function useReveal(deps) {
-  useEffect(() => {
-    const els = document.querySelectorAll(".reveal:not(.in)");
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, deps || []);
-}
-
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "accent": "ember",
   "statusLine": CFG.status || "May 2026 — running Mk7 BMS bring-up; open to Summer 2026 internships."
@@ -470,8 +406,6 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-accent", tweaks.accent || "ember");
   }, [tweaks.accent]);
-
-  useReveal([route]);
 
   function open(slug) {
     window.location.hash = `/p/${slug}`;
@@ -500,7 +434,7 @@ function App() {
         <Detail slug={route.slug} onHome={goTo} onOpen={open} />
       ) : (
         <main>
-          <Hero tweaks={tweaks} onOpen={open} />
+          <Hero tweaks={tweaks} />
           <ProjectGrid onOpen={open} />
           <About />
         </main>

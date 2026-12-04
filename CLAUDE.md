@@ -61,4 +61,4 @@ The same `![alt](src)` syntax embeds video; `parseMedia()` in `scripts/build.js`
 
 ## Editing site-wide content
 
-Edit `site.yaml` and run `node scripts/build.js`. The `status` field sets the hero status pill. The `skim` array drives the four-stat strip below the hero. The `about` array is one paragraph per item.
+Edit `site.yaml` and run `node scripts/build.js`. The `status` field sets the status line in the hero. The `skim` array drives the four-stat strip below the hero. The `about` array is one paragraph per item.
